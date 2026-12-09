@@ -10,6 +10,7 @@
 - `smith-fixture-validation.html` — Smith 夹具校准验证模式演示（原 PR #1 成果）
 - `trl-verification-line.html` — TRL 校准后独立验证线演示：2.000–4.000 GHz，100.0 mm 验证线（未参与校准），εeff=2.80，群时延 0.558 ns，相位斜率 −200.94°/GHz；判据为全带相位残差 ≤10° 且群时延差 ≤0.030 ns
 - `trl-replay-predicted-vs-measured.html` — TRL 验证线回放：102.04 ps 短路线在 2.40–2.50 GHz 的预测轨迹 vs 三次模拟重连实测（Smith 圆图 + 右端放大），滑条点读预测/实测 Γ、偏差 |ΔΓ| 与重连散布；判据为 |ΔΓ| ≤ 0.02 且散布 ≤ 0.01；另支持导入实测 CSV（freq_GHz,run,Re,Im）替换模拟数据
+- `touchstone-deembedding-validator.html` — Touchstone 去嵌入数值验证器：2.40–2.50 GHz 共 11 频点，S→ABCD→去嵌入→回 S，内置合成数据无噪声恢复最大误差 7.2e-16（门槛 1e-6）；左右夹具互换可检出（最大误差 0.0248，只看 S21 不够）；噪声滑条演示误差放大，条件数 1.108/1.235；支持导入三份 S2P 并导出去嵌入后的 DUT.s2p
 
 ## 迁移核验
 
