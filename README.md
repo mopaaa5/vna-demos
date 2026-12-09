@@ -9,6 +9,7 @@
 - `smith-55ohm-fake-match.html` — Smith 圆图假匹配演示：55 Ω 系统下看似匹配的假象，1.000–1.100 GHz，1.050 GHz 处出现 -35.08 dB 假匹配凹点
 - `smith-fixture-validation.html` — Smith 夹具校准验证模式演示（原 PR #1 成果）
 - `trl-verification-line.html` — TRL 校准后独立验证线演示：2.000–4.000 GHz，100.0 mm 验证线（未参与校准），εeff=2.80，群时延 0.558 ns，相位斜率 −200.94°/GHz；判据为全带相位残差 ≤10° 且群时延差 ≤0.030 ns
+- `trl-replay-predicted-vs-measured.html` — TRL 验证线回放：102.04 ps 短路线在 2.40–2.50 GHz 的预测轨迹 vs 三次模拟重连实测（Smith 圆图 + 右端放大），滑条点读预测/实测 Γ、偏差 |ΔΓ| 与重连散布；判据为 |ΔΓ| ≤ 0.02 且散布 ≤ 0.01；另支持导入实测 CSV（freq_GHz,run,Re,Im）替换模拟数据
 
 ## 迁移核验
 
