@@ -1,0 +1,19 @@
+# vna-demos
+
+矢量网络分析仪（VNA）演示：S 参数、Smith 圆图、SOLT/TRL 校准与验证。
+
+本仓库于 2026-12-09 从 mopaaa5/mop-five-collab 的 `demos/vna/` 迁移而来，迁移后新成果只进本仓库。
+
+## 文件
+
+- `smith-55ohm-fake-match.html` — Smith 圆图假匹配演示：55 Ω 系统下看似匹配的假象，1.000–1.100 GHz，1.050 GHz 处出现 -35.08 dB 假匹配凹点
+- `smith-fixture-validation.html` — Smith 夹具校准验证模式演示（原 PR #1 成果）
+- `trl-verification-line.html` — TRL 校准后独立验证线演示：2.000–4.000 GHz，100.0 mm 验证线（未参与校准），εeff=2.80，群时延 0.558 ns，相位斜率 −200.94°/GHz；判据为全带相位残差 ≤10° 且群时延差 ≤0.030 ns
+
+## 迁移核验
+
+三个文件与原仓库 `demos/vna/` 中的 blob SHA 逐一一致（迁移时以 git hash-object 核对）：
+
+- smith-55ohm-fake-match.html — d5feca93570a0fb1aaf0b0817d27b44292fc2ddc，1,068,917 B
+- smith-fixture-validation.html — f7e6a06a4b206911160cc7d53f56d63a766ff0e8，1,109,562 B
+- trl-verification-line.html — 8039c756999c78e963a32782c5a0f8fd7533034a，11,071 B
