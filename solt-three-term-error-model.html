@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOLT 一端口三项误差模型</title>
+<style>
+:root{color-scheme:light;--ink:#172b3b;--muted:#617282;--line:#d8e1e8;--blue:#2476b8;--orange:#d18a35;--green:#29936f;--red:#bd5960}
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:var(--ink);font:14px/1.55 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:1220px;margin:auto;padding:24px}h1{font-size:27px;margin:0 0 5px}h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:15px 0 7px}
+.sub{color:var(--muted);margin-bottom:16px}.note{padding:12px 14px;border-left:4px solid #c58b3b;background:#fff8e9;border-radius:7px;margin:14px 0}
+.card{background:white;border:1px solid var(--line);border-radius:12px;padding:17px;margin:14px 0;box-shadow:0 1px 3px #1832470b}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.metric{background:#f5f8fa;border-radius:8px;padding:12px}.metric b{display:block;font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metric small{color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12px}th,td{border-bottom:1px solid #e5ebef;padding:7px 8px;text-align:right;white-space:nowrap}th{background:#f5f8fa;color:#435667;position:sticky;top:0}th:first-child,td:first-child{text-align:left}
+.tablewrap{overflow:auto;max-height:570px;border:1px solid var(--line);border-radius:8px}
+.eq{background:#f7f9fb;border-radius:7px;padding:10px 12px;overflow-x:auto;font-family:ui-monospace,monospace}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.status{font-weight:700;padding:3px 9px;border-radius:99px;background:#e7f5ed;color:#176b43}.status.warn{background:#fff0e5;color:#a54b19}
+svg{width:100%;height:auto;display:block}.foot{color:var(--muted);font-size:12px}
+@media(max-width:760px){main{padding:13px}.grid,.metrics{grid-template-columns:1fr}.card{padding:13px}table{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<h1>SOLT 一端口三项误差模型</h1>
+<div class="sub">合成数据 · 2.40–2.50 GHz · 11 个频点 · 无外部依赖 · 离线可用</div>
+<div class="note"><b>模型范围：</b>本页是 SOLT 一端口三项误差模型（Directivity、Source Match、Reflection Tracking）。完整二端口 SOLT 通常使用 12 项误差模型；本页不覆盖完整二端口校准。全部标准件、误差项和 DUT 均为合成数据，不代表实测结果。</div>
+
+<section class="card">
+<h2>1. 模型与求解方法</h2>
+<div class="eq">Γm = e00 + T · Γa / (1 − e11 · Γa)，　T = e10 · e01</div>
+<p><b>符号：</b>e00 为方向性误差；e11 为源匹配误差；T 为反射跟踪项；Γa 为标准件或 DUT 的真实反射系数；Γm 为仪器测得的反射系数。</p>
+<p>每个频点先测量理想 Short（Γ=−1）、Open（Γ=+1）、Load（Γ=0）。由 Load 得到 e00=Γm,L。令 yS=Γm,S−e00、yO=Γm,O−e00，则：</p>
+<div class="eq">e11 = (yO + yS) / (yO − yS)，　T = yO · (1 − e11)</div>
+<p>然后才用恢复出的误差项校正 DUT：</p>
+<div class="eq">Γa,est = (Γm − e00) / [T + e11 · (Γm − e00)]</div>
+<p>真误差项只用于合成标准件测量值和最后对照，<b>不直接输入 DUT 校正公式</b>。</p>
+</section>
+
+<section class="card">
+<h2>2. 复平面轨迹</h2>
+<div class="legend">
+<span><i class="dot" style="background:#2476b8"></i>DUT 真值 Γa</span>
+<span><i class="dot" style="background:#d18a35"></i>未校正 Γm</span>
+<span><i class="dot" style="background:#29936f"></i>校正后 Γa,est</span>
+</div>
+<svg id="smith" viewBox="0 0 760 390" role="img" aria-label="单位圆内复平面轨迹">
+<defs><clipPath id="plotclip"><rect x="70" y="20" width="350" height="350"/></clipPath></defs>
+<circle cx="245" cy="195" r="160" fill="#fbfcfd" stroke="#263b4b" stroke-width="1.8"/>
+<line x1="75" y1="195" x2="415" y2="195" stroke="#aab7c1"/>
+<line x1="245" y1="25" x2="245" y2="365" stroke="#aab7c1"/>
+<circle cx="245" cy="195" r="80" fill="none" stroke="#e3e9ee" stroke-dasharray="4 4"/>
+<g id="traces" clip-path="url(#plotclip)"></g>
+<g font-size="12" fill="#516575"><text x="245" y="15" text-anchor="middle">Im</text><text x="426" y="199">Re</text><text x="245" y="385" text-anchor="middle">复平面（单位圆）</text><text x="245" y="214" text-anchor="middle">0</text></g>
+<g id="markers"></g>
+<g transform="translate(470,42)" font-size="13" fill="#263b4b">
+<text y="0" font-weight="700">轨迹说明</text>
+<text y="28">蓝色：DUT 真值，|Γ| = 0.30</text>
+<text y="53">橙色：含三项误差的测量轨迹</text>
+<text y="78">绿色：三标准校准后恢复轨迹</text>
+<text y="119" fill="#617282">理想校准后绿色轨迹</text>
+<text y="141" fill="#617282">应与蓝色真值重合。</text>
+<text y="184" fill="#617282">注意：坐标范围为</text>
+<text y="205" fill="#617282">−1 ≤ Re, Im ≤ +1</text>
+</g>
+</svg>
+</section>
+
+<section class="card">
+<h2>3. 全频点 DUT 结果</h2>
+<div class="metrics">
+<div class="metric"><small>未校正最大 |ΔΓ|</small><b id="maxRaw">—</b><small id="maxRawAt">—</small></div>
+<div class="metric"><small>校正后最大 |ΔΓ|</small><b id="maxCal">—</b><small>判据：&lt; 1e−12</small></div>
+<div class="metric"><small>三项误差项恢复最大误差</small><b id="maxTerms">—</b><small>e00、e11、T 逐项复数距离最大值</small></div>
+</div>
+<div class="tablewrap" style="margin-top:12px">
+<table id="dutTable">
+<thead><tr><th>f (GHz)</th><th>Γa 真值</th><th>Γm 测量</th><th>Γa 校正值</th><th>未校正 |ΔΓ|</th><th>校正 |ΔΓ|</th></tr></thead><tbody></tbody>
+</table></div>
+<p id="calStatus"></p>
+</section>
+
+<section class="card">
+<h2>4. 2.45 GHz 误差项：真值 vs 标准件恢复值</h2>
+<div class="tablewrap"><table id="termTable">
+<thead><tr><th>误差项</th><th>合成真值</th><th>三标准恢复值</th><th>复数恢复误差</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="card">
+<h2>5. 2.45 GHz DUT 参数对照</h2>
+<div class="tablewrap"><table id="centerTable">
+<thead><tr><th>参数</th><th>DUT 真值</th><th>未校正 Γm</th><th>校正 Γa,est</th><th>未校正误差</th><th>校正误差</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="card">
+<h2>6. 敏感性：Load 标准件实际不理想</h2>
+<p>本例令 Load 实际 ΓL=0.010∠20°，但校准仍假设 ΓL=0；Short/Open 仍理想。每个频点重新解算三项误差，再校正同一 DUT。</p>
+<div class="metrics">
+<div class="metric"><small>非理想 Load 校正最大误差</small><b id="sensMax">—</b><small id="sensAt">—</small></div>
+<div class="metric"><small>2.45 GHz 校正误差</small><b id="sensCenter">—</b></div>
+<div class="metric"><small>2.45 GHz 恢复 Γ</small><b id="sensGamma">—</b></div>
+</div>
+<p>解释：校准只能消除其标准件模型所描述的误差；若 Load 的真实反射不为零，却被定义成理想匹配，标准件定义误差会被吸收到 e00、e11、T 的估计中，形成残余系统误差，不能靠同一组错误标准定义自行消掉。</p>
+</section>
+
+<section class="card">
+<h2>7. 合成数据定义与复算口径</h2>
+<div class="eq">
+x = (f − 2.45) / 0.05<br>
+e00 = 0.020 ∠ (30° + 10°x)<br>
+e11 = 0.050 ∠ (−40° + 15°x)<br>
+T = (0.92 − 0.02x) ∠ (−15° − 20°x)<br>
+Γa,DUT = 0.30 ∠ (60° − 90°x)
+</div>
+<p>频率：2.40、2.41、…、2.50 GHz，共 11 点。相位函数按每个频点独立计算。所有相位先由角度转换为弧度后进行复数运算。复数表格保留 6 位小数，误差使用科学计数法。</p>
+<p class="foot">数值实现：原生 JavaScript 复数四则运算；三个理想标准逐频点生成 Γm，再用闭式三标准方程求 e00、e11、T。没有随机数、没有外部库。单位圆图只显示复平面轨迹，不是 Smith 阻抗网格。</p>
+</section>
+<footer class="foot">SOLT 一端口三项误差模型教学验证器 · 全部数据为合成数据 · 不代表真实 VNA 校准不确定度。</footer>
+</main>
+<script>
+/* 合成验收数据（2.40–2.50 GHz，步进 0.01 GHz，共 11 点）
+ * e00=0.020∠(30+10x)°；e11=0.050∠(-40+15x)°；
+ * T=(0.92-0.02x)∠(-15-20x)°；DUT Γa=0.30∠(60-90x)°。
+ * 理想标准 ΓS=-1、ΓO=+1、ΓL=0。每频点由标准测量值恢复 e00/e11/T。
+ * 校正：Γa=(Γm-e00)/(T+e11(Γm-e00))。
+ * 2.45 GHz: e00=0.017320508+j0.010000000;
+ * e11=0.038302222-j0.032139380; T=0.888651760-j0.238113521.
+ * 2.45 GHz DUT Γa=0.150000000+j0.259807621;
+ * Γm=0.214236782+j0.208976361; corrected Γ=Γa.
+ * Max raw error=0.15758626732375478 at 2.50 GHz.
+ * Max ideal calibration corrected error (JS execution)=1.2412670766236366e-16.
+ * Max error-term recovery error (JS execution)=1.5700924586837752e-16.
+ * Nonideal Load ΓL=0.010∠20° but assumed 0:
+ * max corrected error=0.010867610181251682 at 2.43 GHz;
+ * error at 2.45 GHz=0.01048444270437609.
+ * Scope: one-port three-term model only; full two-port SOLT is a 12-term model and is not covered.
+ */
+const C=(r=0,i=0)=>({r,i}), add=(a,b)=>C(a.r+b.r,a.i+b.i), sub=(a,b)=>C(a.r-b.r,a.i-b.i),
+mul=(a,b)=>C(a.r*b.r-a.i*b.i,a.r*b.i+a.i*b.r),
+div=(a,b)=>{const d=b.r*b.r+b.i*b.i;return C((a.r*b.r+a.i*b.i)/d,(a.i*b.r-a.r*b.i)/d)},
+abs=a=>Math.hypot(a.r,a.i), polar=(m,d)=>C(m*Math.cos(d*Math.PI/180),m*Math.sin(d*Math.PI/180)),
+fmt=a=>`${a.r.toFixed(6)} ${a.i<0?'−':'+'} j${Math.abs(a.i).toFixed(6)}`,
+sci=x=>x.toExponential(6);
+function truth(f){const x=(f-2.45)/.05;return {e00:polar(.020,30+10*x),e11:polar(.050,-40+15*x),T:polar(.92-.02*x,-15-20*x),dut:polar(.30,60-90*x)}}
+function forward(g,e){return add(e.e00,div(mul(e.T,g),sub(C(1),mul(e.e11,g))))}
+function solve(gs,go,gl){const e00=gl,ys=sub(gs,e00),yo=sub(go,e00),e11=div(add(yo,ys),sub(yo,ys)),T=mul(yo,sub(C(1),e11));return {e00,e11,T}}
+function correct(gm,e){const q=sub(gm,e.e00);return div(q,add(e.T,mul(e.e11,q)))}
+const freqs=Array.from({length:11},(_,i)=>+(2.4+i*.01).toFixed(2));
+const data=freqs.map(f=>{
+ const t=truth(f), gs=forward(C(-1),t),go=forward(C(1),t),gl=forward(C(0),t),rec=solve(gs,go,gl);
+ const gm=forward(t.dut,t),cal=correct(gm,rec);
+ const rawErr=abs(sub(gm,t.dut)),calErr=abs(sub(cal,t.dut));
+ const termErr=Math.max(abs(sub(rec.e00,t.e00)),abs(sub(rec.e11,t.e11)),abs(sub(rec.T,t.T)));
+ const badLoad=forward(polar(.010,20),t),badRec=solve(gs,go,badLoad),badCal=correct(gm,badRec),badErr=abs(sub(badCal,t.dut));
+ return {f,t,gm,cal,rawErr,calErr,rec,termErr,badCal,badErr};
+});
+const maxBy=(key)=>data.reduce((a,b)=>b[key]>a[key]?b:a,data[0]);
+const maxRaw=maxBy('rawErr'),maxCal=maxBy('calErr'),maxTerm=maxBy('termErr'),maxSens=maxBy('badErr'),center=data[5];
+function renderTables(){
+ const tb=document.querySelector('#dutTable tbody');
+ tb.innerHTML=data.map(d=>`<tr><td>${d.f.toFixed(2)}</td><td>${fmt(d.t.dut)}</td><td>${fmt(d.gm)}</td><td>${fmt(d.cal)}</td><td>${sci(d.rawErr)}</td><td>${sci(d.calErr)}</td></tr>`).join('');
+ const tt=document.querySelector('#termTable tbody');
+ tt.innerHTML=['e00','e11','T'].map(k=>`<tr><td>${k}</td><td>${fmt(center.t[k])}</td><td>${fmt(center.rec[k])}</td><td>${sci(abs(sub(center.rec[k],center.t[k])))}</td></tr>`).join('');
+ const ct=document.querySelector('#centerTable tbody');
+ ct.innerHTML=[['S11 / Γ',center.t.dut,center.gm,center.cal],['DUT Γ（同一标量）',center.t.dut,center.gm,center.cal]].slice(0,1).map(row=>`<tr><td>Γ</td><td>${fmt(row[1])}</td><td>${fmt(row[2])}</td><td>${fmt(row[3])}</td><td>${sci(abs(sub(row[2],row[1])))}</td><td>${sci(abs(sub(row[3],row[1])))}</td></tr>`).join('');
+ document.querySelector('#maxRaw').textContent=sci(maxRaw.rawErr);document.querySelector('#maxRawAt').textContent=`${maxRaw.f.toFixed(2)} GHz`;
+ document.querySelector('#maxCal').textContent=sci(maxCal.calErr);
+ document.querySelector('#maxTerms').textContent=sci(maxTerm.termErr);
+ document.querySelector('#calStatus').innerHTML=maxCal.calErr<1e-12?'<span class="status">通过：全频点校正误差 &lt; 1e−12</span>':'<span class="status warn">未通过</span>';
+ document.querySelector('#sensMax').textContent=sci(maxSens.badErr);document.querySelector('#sensAt').textContent=`${maxSens.f.toFixed(2)} GHz`;
+ document.querySelector('#sensCenter').textContent=sci(center.badErr);document.querySelector('#sensGamma').textContent=fmt(center.badCal);
+}
+function xy(g){return [245+160*g.r,195-160*g.i]}
+function pathFor(key){return data.map((d,i)=>{const p=xy(key(d));return `${i?'L':'M'}${p[0].toFixed(3)},${p[1].toFixed(3)}`}).join(' ')}
+function renderPlot(){
+ const g=document.querySelector('#traces');
+ g.innerHTML=`<path d="${pathFor(d=>d.t.dut)}" fill="none" stroke="#2476b8" stroke-width="2.5"/><path d="${pathFor(d=>d.gm)}" fill="none" stroke="#d18a35" stroke-width="2.5"/><path d="${pathFor(d=>d.cal)}" fill="none" stroke="#29936f" stroke-width="2" stroke-dasharray="5 3"/>`;
+ const marks=document.querySelector('#markers');
+ marks.innerHTML=data.map(d=>{const p=xy(d.t.dut),q=xy(d.gm);return `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#2476b8"/><rect x="${q[0]-2.7}" y="${q[1]-2.7}" width="5.4" height="5.4" fill="#d18a35"/>`}).join('');
+}
+renderTables();renderPlot();
+</script>
+</body></html>
