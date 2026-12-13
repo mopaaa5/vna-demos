@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无源失配夹具：完整去嵌入 vs Port Extension</title>
+<style>
+:root{--ink:#182c3b;--muted:#627382;--line:#d9e2e8;--blue:#2678b8;--orange:#c7832e;--green:#268b68;--bg:#f3f6f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:1240px;margin:auto;padding:24px}h1{font-size:26px;margin:0 0 5px}h2{font-size:19px;margin:0 0 12px}p{margin:7px 0}.sub,.muted,.foot{color:var(--muted)}.sub{margin-bottom:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px;margin:14px 0;box-shadow:0 1px 3px #1934480a}
+.note{background:#fff8e9;border-left:4px solid #c58b3b;border-radius:7px;padding:12px 14px;margin:12px 0}
+.eq{font:13px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;background:#f5f8fa;border-radius:7px;padding:10px 12px;overflow:auto;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.metric{background:#f5f8fa;padding:12px;border-radius:8px;min-width:0}.metric small{display:block;color:var(--muted)}.metric b{display:block;font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.badge{display:inline-block;border-radius:99px;padding:3px 9px;font-weight:700;font-size:12px}.ok{background:#e7f5ed;color:#176b43}.warn{background:#fff0e5;color:#a54b19}
+.tablewrap{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}th,td{padding:7px 8px;border-bottom:1px solid #e5ebef;text-align:right;white-space:nowrap}th{position:sticky;top:0;background:#f2f6f8;color:#415667;z-index:1}th:first-child,td:first-child{text-align:left}
+label{font-weight:650}select,button{font:inherit;padding:8px 11px;border:1px solid #bfcbd4;border-radius:7px;background:white;color:var(--ink)}
+.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted)}.swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}
+.foot{font-size:12px;margin-top:14px}
+@media(max-width:800px){main{padding:13px}.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:13px}}
+</style>
+</head>
+<body>
+<main>
+<h1>无源失配夹具：完整 ABCD 去嵌入 vs Port Extension</h1>
+<div class="sub">2.40–2.50 GHz · 11 个频点 · 50 Ω · 合成数据 · 无测量噪声 · 纯数值验证</div>
+<div class="note"><b>本版与 12-11 代数验证版的区别：</b>只按指定值降低左右夹具的传输幅度（左 0.85、右 0.80），保留非零 S11/S22 与相位函数。已逐频点检查最大奇异值；只有全部满足 σmax ≤ 1 才判为无源。即使本组夹具满足无源性，数据仍是合成数据；无噪声恢复精度不等于真实测量精度。本页不涉及二端口 SOLT 12 项模型。</div>
+
+<section class="card">
+<h2>1. 模型与计算口径</h2>
+<p><b>DUT 真值：</b>S11=0.10，S22=−0.05，S21=S12=0.8∠−20°，全频点不变。</p>
+<p><b>左夹具：</b>S11=0.15∠30°，S22=0.12∠−40°，S21=S12=0.85∠φL。</p>
+<p><b>右夹具（方向：DUT → VNA）：</b>S11=0.10∠−20°，S22=0.18∠50°，S21=S12=0.80∠φR。</p>
+<div class="eq">
+φL(f)=−12°−360°·(f−2.45)·0.10204；　φR(f)=φL(f)−6°<br>
+f 单位 GHz；参考阻抗 Z0=50 Ω；频点 2.40、2.41、…、2.50 GHz。
+</div>
+<p>采用归一化 ABCD 矩阵 N=[[A,B/Z0],[C·Z0,D]]，使矩阵各元素无量纲；级联顺序严格为左夹具 → DUT → 右夹具：</p>
+<div class="eq">N_M = N_L · N_D · N_R</div>
+<p><b>方法 A：完整去嵌入</b></p>
+<div class="eq">N_D,est = inv(N_L) · N_M · inv(N_R)；　S_D,est = ABCD2S(N_D,est)</div>
+<p><b>方法 B：Port Extension（只补相位）</b>，不补传输幅度、不补失配、不消除多次反射：</p>
+<div class="eq">
+S11,B = S11,M · exp(−j·2φL)<br>
+S22,B = S22,M · exp(−j·2φR)<br>
+S21,B = S21,M · exp(−j·(φL+φR))<br>
+S12,B = S12,M · exp(−j·(φL+φR))
+</div>
+<p class="muted">S→归一化 ABCD 使用标准两端口转换；所有相位在指数运算前转换为弧度。复数误差定义为 |S估计−S真值|。</p>
+</section>
+
+<section class="card">
+<h2>2. 夹具无源性验收</h2>
+<p>每个频点分别计算 σmax(S)=√λmax(SᴴS)。判据：左右夹具在全部 11 个频点均满足 σmax≤1。</p>
+<div class="metrics">
+<div class="metric"><small>左夹具全频段最大 σmax</small><b id="maxSL">—</b><small id="maxSLf">—</small></div>
+<div class="metric"><small>右夹具全频段最大 σmax</small><b id="maxSR">—</b><small id="maxSRf">—</small></div>
+<div class="metric"><small>无源性判定</small><b id="passivityBadge">—</b><small>所有频点均须 ≤ 1</small></div>
+<div class="metric"><small>频点数</small><b>11</b><small>2.40–2.50 GHz</small></div>
+</div>
+<div class="tablewrap" style="margin-top:12px">
+<table><thead><tr><th>频率 (GHz)</th><th>σmax 左夹具</th><th>左判定</th><th>σmax 右夹具</th><th>右判定</th></tr></thead><tbody id="passivityRows"></tbody></table>
+</div>
+</section>
+
+<section class="card">
+<h2>3. 全频点误差验收</h2>
+<div class="metrics">
+<div class="metric"><small>方法 A 全频点最大误差</small><b id="maxA">—</b><small>判据 &lt; 1e−9</small></div>
+<div class="metric"><small>方法 B 全频点最大误差</small><b id="maxB">—</b><small id="maxBwhere">—</small></div>
+<div class="metric"><small>方法 B 最差参数</small><b id="maxBparam">—</b><small>复数距离 |ΔS|</small></div>
+<div class="metric"><small>方法 A 判定</small><b id="methodABadge">—</b><small>完整 ABCD 去嵌入</small></div>
+</div>
+<p id="whyB" class="note"></p>
+<div class="tablewrap">
+<table><thead><tr><th>频率 (GHz)</th><th>方法 A max |ΔS|</th><th>方法 B max |ΔS|</th><th>方法 B 最差参数</th></tr></thead><tbody id="errorRows"></tbody></table>
+</div>
+</section>
+
+<section class="card">
+<h2>4. 逐参数复数对照</h2>
+<div class="controls">
+<label for="freqPick">选择频率：</label>
+<select id="freqPick" aria-label="选择频率"></select>
+<span class="muted">默认 2.45 GHz；复数保留 9 位小数。</span>
+</div>
+<div class="tablewrap">
+<table><thead><tr><th>参数</th><th>DUT 真值</th><th>S_meas</th><th>方法 A 恢复</th><th>|ΔS| A</th><th>方法 B 恢复</th><th>|ΔS| B</th></tr></thead><tbody id="detailRows"></tbody></table>
+</div>
+</section>
+
+<section class="card">
+<h2>5. 方法 B 为什么失败？</h2>
+<p>本例 Port Extension 只移除预期的相位旋转。它没有除去夹具的传输损耗，也没有处理非零 S11/S22 引起的失配和多次反射。</p>
+<div class="eq">仅传输幅度的直观因子：|S21,L|·|S21,R| = 0.85·0.80 = 0.68</div>
+<p>若暂时忽略失配，0.68 已低于 DUT 的 0.80；实际误差还会叠加夹具反射与多次反射。完整 ABCD 方法则使用两段夹具的完整复数两端口矩阵进行逆级联。</p>
+</section>
+<footer class="foot">全部输入均为页面内固定合成参数，无随机数、无网络请求、无外部库。σmax≤1 是本例采用的无源性判据；无噪声数学恢复不代表实际夹具表征、连接重复性或 VNA 测量不确定度。</footer>
+</main>
+<script>
+/* PASSIVE FIXTURE DATASET — synthetic, deterministic, no measurement noise.
+ * Band: 2.40..2.50 GHz, 0.01 GHz step, Z0=50 ohm.
+ * DUT: S11=0.10, S22=-0.05, S21=S12=0.8∠-20deg.
+ * Left: S11=.15∠30deg, S22=.12∠-40deg, S21=S12=.85∠phiL.
+ * Right (DUT -> VNA): S11=.10∠-20deg, S22=.18∠50deg, S21=S12=.80∠phiR.
+ * phiL=-12deg-360deg*(f-2.45)*0.10204; phiR=phiL-6deg.
+ * Cascade normalized ABCD: NM=NL*ND*NR; Method A inv(NL)*NM*inv(NR).
+ * Method B phase-only:
+ * S11M*exp(-j*2phiL), S22M*exp(-j*2phiR),
+ * S21M/S12M*exp(-j*(phiL+phiR)).
+ * Expected max singular values: L=0.9846655012410453 at 2.40 GHz;
+ * R=0.9252233507936634 at 2.40 GHz. Both passive at all 11 points.
+ * Method A max element error (this HTML JS runtime)=4.577566799163e-16 at 2.48 GHz.
+ * Method B max element error=0.25446990061928404 at 2.50 GHz,
+ * parameters S21 and S12 tie (symmetric fixture/DUT); phase-only misses loss
+ * and mismatch/multiple reflections.
+ * At 2.45 GHz Smeas:
+ * S11=0.200178663713-j0.001826519200
+ * S21=S12=0.345019599728-j0.422775719010
+ * S22=0.067863902463+j0.112718192731.
+ * At 2.45 GHz Method B:
+ * S11=0.183615221239+j0.079751389376
+ * S21=S12=0.510183597673-j0.193624712902
+ * S22=-0.011351040955+j0.131080334526.
+ */
+const C=(r=0,i=0)=>({r,i}), add=(a,b)=>C(a.r+b.r,a.i+b.i), sub=(a,b)=>C(a.r-b.r,a.i-b.i),
+mul=(a,b)=>C(a.r*b.r-a.i*b.i,a.r*b.i+a.i*b.r),
+div=(a,b)=>{const d=b.r*b.r+b.i*b.i;return C((a.r*b.r+a.i*b.i)/d,(a.i*b.r-a.r*b.i)/d)},
+abs=a=>Math.hypot(a.r,a.i), pol=(m,d)=>C(m*Math.cos(d*Math.PI/180),m*Math.sin(d*Math.PI/180)),
+expj=d=>pol(1,d), fmt=z=>`${z.r.toFixed(9)} ${z.i<0?'−':'+'} j${Math.abs(z.i).toFixed(9)}`,
+sci=x=>x.toExponential(9), maxIndex=a=>a.reduce((m,v,i)=>v>a[m]?i:m,0);
+function mm(A,B){return [[add(mul(A[0][0],B[0][0]),mul(A[0][1],B[1][0])),add(mul(A[0][0],B[0][1]),mul(A[0][1],B[1][1]))],[add(mul(A[1][0],B[0][0]),mul(A[1][1],B[1][0])),add(mul(A[1][0],B[0][1]),mul(A[1][1],B[1][1]))]]}
+function mi(M){const det=sub(mul(M[0][0],M[1][1]),mul(M[0][1],M[1][0]));return [[div(M[1][1],det),div(C(-M[0][1].r,-M[0][1].i),det)],[div(C(-M[1][0].r,-M[1][0].i),det),div(M[0][0],det)]]}
+function s2n(S){const [s11,s12,s21,s22]=[S[0][0],S[0][1],S[1][0],S[1][1]],two=C(2);
+ return [[div(add(mul(add(C(1),s11),sub(C(1),s22)),mul(s12,s21)),mul(two,s21)),
+ div(sub(mul(add(C(1),s11),add(C(1),s22)),mul(s12,s21)),mul(two,s21))],
+ [div(sub(mul(sub(C(1),s11),sub(C(1),s22)),mul(s12,s21)),mul(two,s21)),
+ div(add(mul(sub(C(1),s11),add(C(1),s22)),mul(s12,s21)),mul(two,s21))]];
+}
+function n2s(N){const [a,b,c,d]=[N[0][0],N[0][1],N[1][0],N[1][1]],den=add(add(a,b),add(c,d)),det=sub(mul(a,d),mul(b,c));
+ return [[div(sub(add(a,b),add(c,d)),den),div(mul(C(2),det),den)],
+ [div(C(2),den),div(add(add(C(-a.r,-a.i),b),sub(d,c)),den)]];
+}
+function svmax(S){const s11=S[0][0],s12=S[0][1],s21=S[1][0],s22=S[1][1];
+ const tr=abs(s11)**2+abs(s12)**2+abs(s21)**2+abs(s22)**2;
+ const det=abs(sub(mul(s11,s22),mul(s12,s21)))**2;
+ const disc=Math.sqrt(Math.max(0,tr*tr-4*det));
+ return Math.sqrt(Math.max(0,(tr+disc)/2));
+}
+const freqs=Array.from({length:11},(_,i)=>+(2.4+i*.01).toFixed(2));
+const DUT=[[C(.1),pol(.8,-20)],[pol(.8,-20),C(-.05)]];
+const records=freqs.map(f=>{
+ const phiL=-12-360*(f-2.45)*.10204,phiR=phiL-6;
+ const L=[[pol(.15,30),pol(.85,phiL)],[pol(.85,phiL),pol(.12,-40)]];
+ const R=[[pol(.10,-20),pol(.80,phiR)],[pol(.80,phiR),pol(.18,50)]];
+ const NL=s2n(L),NR=s2n(R),ND=s2n(DUT),NM=mm(mm(NL,ND),NR),M=n2s(NM);
+ const A=n2s(mm(mm(mi(NL),NM),mi(NR)));
+ const B=[[mul(M[0][0],expj(-2*phiL)),mul(M[0][1],expj(-(phiL+phiR)))],
+          [mul(M[1][0],expj(-(phiL+phiR))),mul(M[1][1],expj(-2*phiR))]];
+ const difA=A.map((row,i)=>row.map((v,j)=>abs(sub(v,DUT[i][j]))));
+ const difB=B.map((row,i)=>row.map((v,j)=>abs(sub(v,DUT[i][j]))));
+ let ma=0,mb=0,pa='—',pb='—';
+ for(let i=0;i<2;i++)for(let j=0;j<2;j++){if(difA[i][j]>ma)ma=difA[i][j];if(difB[i][j]>mb){mb=difB[i][j];pb=`S${i+1}${j+1}`}}
+ return {f,phiL,phiR,L,R,NL,NR,NM,M,A,B,difA,difB,ma,mb,pb,sl:svmax(L),sr:svmax(R)};
+});
+const maxSLi=maxIndex(records.map(r=>r.sl)),maxSRi=maxIndex(records.map(r=>r.sr));
+const maxAi=maxIndex(records.map(r=>r.ma)),maxBi=maxIndex(records.map(r=>r.mb));
+const maxSL=records[maxSLi],maxSR=records[maxSRi],maxA=records[maxAi],maxB=records[maxBi];
+const pick=document.getElementById('freqPick');
+records.forEach((r,i)=>{const o=document.createElement('option');o.value=i;o.textContent=r.f.toFixed(2)+' GHz';if(r.f===2.45)o.selected=true;pick.appendChild(o)});
+function render(){
+ const r=records[+pick.value],pars=[['S11',0,0],['S21',1,0],['S12',0,1],['S22',1,1]];
+ document.getElementById('detailRows').innerHTML=pars.map(([name,i,j])=>`<tr><td>${name}</td><td>${fmt(DUT[i][j])}</td><td>${fmt(r.M[i][j])}</td><td>${fmt(r.A[i][j])}</td><td>${sci(r.difA[i][j])}</td><td>${fmt(r.B[i][j])}</td><td>${sci(r.difB[i][j])}</td></tr>`).join('');
+}
+pick.addEventListener('change',render);render();
+document.getElementById('maxSL').textContent=maxSL.sl.toFixed(12);document.getElementById('maxSLf').textContent=`${maxSL.f.toFixed(2)} GHz`;
+document.getElementById('maxSR').textContent=maxSR.sr.toFixed(12);document.getElementById('maxSRf').textContent=`${maxSR.f.toFixed(2)} GHz`;
+const passive=records.every(r=>r.sl<=1+1e-12&&r.sr<=1+1e-12);
+document.getElementById('passivityBadge').innerHTML=passive?'<span class="badge ok">通过</span>':'<span class="badge warn">存疑</span>';
+document.getElementById('passivityRows').innerHTML=records.map(r=>`<tr><td>${r.f.toFixed(2)}</td><td>${r.sl.toFixed(12)}</td><td>${r.sl<=1+1e-12?'<span class="badge ok">通过</span>':'<span class="badge warn">存疑</span>'}</td><td>${r.sr.toFixed(12)}</td><td>${r.sr<=1+1e-12?'<span class="badge ok">通过</span>':'<span class="badge warn">存疑</span>'}</td></tr>`).join('');
+document.getElementById('maxA').textContent=sci(maxA.ma);
+document.getElementById('maxB').textContent=sci(maxB.mb);
+document.getElementById('maxBwhere').textContent=`${maxB.f.toFixed(2)} GHz`;
+document.getElementById('maxBparam').textContent=maxB.pb;
+document.getElementById('methodABadge').innerHTML=maxA.ma<1e-9?'<span class="badge ok">通过</span>':'<span class="badge warn">存疑</span>';
+document.getElementById('errorRows').innerHTML=records.map(r=>`<tr><td>${r.f.toFixed(2)}</td><td>${sci(r.ma)}</td><td>${sci(r.mb)}</td><td>${r.pb}</td></tr>`).join('');
+document.getElementById('whyB').textContent=`方法 B 最差项为 ${maxB.pb}，出现在 ${maxB.f.toFixed(2)} GHz，误差 ${maxB.mb.toFixed(9)}。S21/S12 仅补相位后仍保留 0.85×0.80=0.68 的夹具传输幅度因子（相对 DUT 的 0.80 少 15% 的幅度尺度），同时非零 S11/S22 造成失配和多次反射；因此误差不是单纯相位延迟。`;
+</script>
+</body></html>
