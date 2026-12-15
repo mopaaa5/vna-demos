@@ -25,3 +25,5 @@
 - smith-55ohm-fake-match.html — d5feca93570a0fb1aaf0b0817d27b44292fc2ddc，1,068,917 B
 - smith-fixture-validation.html — f7e6a06a4b206911160cc7d53f56d63a766ff0e8，1,109,562 B
 - trl-verification-line.html — 8039c756999c78e963a32782c5a0f8fd7533034a，11,071 B
+
+- `solt-two-port-12-term-calibration-solve.html` — SOLT 二端口 12 项误差反解（上一页的下一步）：两端口 SOL（Γ=−1/+1/0）+ 隔离（两端口 Load）+ 理想直通（S11=S22=0、S21=S12=1）的合成测量，顺序反解方向性/源匹配/反射跟踪、隔离、负载匹配（经 1−ESF·ELF 型分母，非近似）、传输跟踪，反解函数不接收真值；2.40–2.50 GHz 共 11 频点，12 项反解最大 |Δ|=1.53e-16（ESR，判据 <1e-12），用反解误差项校正 DUT 全频点最大误差 5.24e-16（判据 <1e-12，未校正最大 0.136214965）。定义偏差演示：仅端口1 Load 实际 Γ=0.01∠20° 而假设 0，前向五项 EDF/ESF/ERF/ELF/ETF 被污染（ELF 误差最大 0.010019091，污染经直通反解扩散到负载匹配/传输跟踪），隔离与反向六项不受影响；DUT 残余最大 0.006879501（S11，2.50 GHz）。注：合成数据、无噪声、理想标准件；真实标准件频率相关定义（offset delay、fringing capacitance 等）不在本页，无噪声恢复精度不等于实测精度
